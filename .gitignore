@@ -2,6 +2,7 @@
 build/
 install/
 log/
+micro_ros_setup/
 
 # Python cache
 __pycache__/
@@ -35,3 +36,4 @@ Makefile
 # OS
 .DS_Store
 Thumbs.db
+src/ros2.repos
