@@ -22,6 +22,8 @@ class CarControlNode(Node):
     # and centre steering once on entering stale state (does not re-command servo every tick).
     CMD_VEL_TIMEOUT_SEC = 1
     CMD_VEL_WATCHDOG_PERIOD_SEC = 0.05
+    MICROROS_PING_PERIOD_SEC = 5.0
+    MICROROS_PING_TELEMETRY_MAX_AGE_SEC = 2.0
 
     # Servo — controlled via ServoKit (angle in degrees)
     SERVO_CHANNEL = 4
@@ -81,12 +83,17 @@ class CarControlNode(Node):
 
         self._last_cmd_vel_time = self.get_clock().now()
         self._cmd_vel_idle_active = False
+        self._last_mcu_telemetry_time = None
 
         self._init_i2c()
 
         self._cmd_vel_watchdog = self.create_timer(
             self.CMD_VEL_WATCHDOG_PERIOD_SEC,
             self._cmd_vel_watchdog_callback,
+        )
+        self._microros_ping_timer = self.create_timer(
+            self.MICROROS_PING_PERIOD_SEC,
+            self._microros_ping_callback,
         )
 
         self.logger.info(
@@ -188,15 +195,36 @@ class CarControlNode(Node):
             self._set_servo_angle(0.0)
             self._cmd_vel_idle_active = True
 
+    def _touch_mcu_telemetry(self):
+        self._last_mcu_telemetry_time = self.get_clock().now()
+
+    def _microros_ping_callback(self):
+        if self._last_mcu_telemetry_time is None:
+            self.logger.info('micro-ROS: waiting for MCU…')
+            return
+
+        age_s = (
+            self.get_clock().now() - self._last_mcu_telemetry_time
+        ).nanoseconds * 1e-9
+        if age_s <= self.MICROROS_PING_TELEMETRY_MAX_AGE_SEC:
+            self.logger.info('micro-ROS: OK')
+        else:
+            self.logger.warning(
+                f'micro-ROS: no recent telemetry ({age_s:.1f}s)'
+            )
+
     def _measured_speed_callback(self, msg: Float64):
+        self._touch_mcu_telemetry()
         self.latest_measured_speed_mps = float(msg.data)
         self._log_state('measured_speed')
 
     def _encoder_count_callback(self, msg: Int64):
+        self._touch_mcu_telemetry()
         self.latest_encoder_count = int(msg.data)
         self._log_state('encoder_count')
 
     def _control_force_callback(self, msg: Float64):
+        self._touch_mcu_telemetry()
         self.latest_control_force = float(msg.data)
         self._log_state('control_force')
 

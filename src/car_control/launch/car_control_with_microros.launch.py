@@ -11,9 +11,9 @@ from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 
 _EXAMPLE_USAGE = """Example usage:
-  ros2 launch car_control car_control_with_microros.launch.py serial_port:=/dev/ttyUSB0
+  ros2 launch car_control car_control_with_microros.launch.py
 
-  ros2 launch car_control car_control_with_microros.launch.py serial_port:=/dev/ttyACM0 baud_rate:=921600
+  ros2 launch car_control car_control_with_microros.launch.py serial_port:=/dev/ttyUSB0 baud_rate:=921600
 """
 
 
@@ -39,13 +39,13 @@ def generate_launch_description():
     # Declare launch arguments (serial_port default empty; validated in OpaqueFunction with example text)
     serial_port_arg = DeclareLaunchArgument(
         'serial_port',
-        default_value='',
-        description='Serial device path for Micro-ROS Agent (required), e.g. /dev/ttyUSB0 or /dev/ttyACM0',
+        default_value='/dev/ttyTHS1',
+        description='Serial device path for Micro-ROS Agent, e.g. /dev/ttyTHS1 or /dev/ttyUSB0',
     )
 
     baud_rate_arg = DeclareLaunchArgument(
         'baud_rate',
-        default_value='115200',
+        default_value='460800',
         description='Serial baud rate for Micro-ROS Agent'
     )
 
@@ -55,15 +55,22 @@ def generate_launch_description():
         description='Use Docker for Micro-ROS Agent (true/false)'
     )
 
+    agent_verbose_arg = DeclareLaunchArgument(
+        'agent_verbose',
+        default_value='0',
+        description='Micro-ROS Agent log verbosity (0=quiet … 6=debug hex dumps)',
+    )
+
     # Get launch configuration
     serial_port = LaunchConfiguration('serial_port')
     baud_rate = LaunchConfiguration('baud_rate')
+    agent_verbose = LaunchConfiguration('agent_verbose')
 
     # Micro-ROS Agent Node (runs from source)
     microros_agent_node = Node(
         package='micro_ros_agent',
         executable='micro_ros_agent',
-        arguments=['serial', '--dev', serial_port, '-b', baud_rate],
+        arguments=['serial', '-D', serial_port, '-b', baud_rate, '-v', agent_verbose],
         output='screen',
         name='micro_ros_agent',
         emulate_tty=True
@@ -84,6 +91,7 @@ def generate_launch_description():
         serial_port_arg,
         baud_rate_arg,
         use_docker_arg,
+        agent_verbose_arg,
         validate_args,
         microros_agent_node,
         car_control_node,

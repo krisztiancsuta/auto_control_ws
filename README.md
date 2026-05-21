@@ -117,10 +117,12 @@ source install/setup.bash
 
 ### Run with Micro-ROS Agent and car control
 
-Replace the serial device and baud rate to match your link to the microcontroller:
+Defaults: serial `/dev/ttyTHS1`, baud `460800`, agent verbosity `0` (quiet). `car_control_node` logs a micro-ROS ping every 5 s when MCU telemetry is active. Override if needed:
 
 ```bash
-ros2 launch car_control car_control_with_microros.launch.py serial_port:=/dev/ttyUSB0 baud_rate:=115200
+ros2 launch car_control car_control_with_microros.launch.py
+# ros2 launch car_control car_control_with_microros.launch.py serial_port:=/dev/ttyUSB0 baud_rate:=921600
+# ros2 launch car_control car_control_with_microros.launch.py agent_verbose:=6
 ```
 
 The launch file starts `**micro_ros_agent**` (serial transport) and `**car_control_node**`.
